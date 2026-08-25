@@ -149,6 +149,7 @@ func (s *Server) HandleGroupDelete(w http.ResponseWriter, r *http.Request) {
 // RebalanceConsumer 执行分区重平衡并刷新消费端路由。
 func RebalanceConsumer(router *partition.Router, consumerRouter *consumer.Router, partitions []string) error {
 	router.Rebalance(partitions)
+	consumerRouter.Refresh(router)
 	return nil
 }
 
