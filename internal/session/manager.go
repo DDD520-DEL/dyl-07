@@ -28,7 +28,11 @@ func (m *Manager) Connect(group, client string) {
 // Reconnect 重连：刷新心跳并重放未确认消息。
 func (m *Manager) Reconnect(group, client string) []model.Message {
 	m.registry.Heartbeat(client, m.clock.Now())
-	return nil
+	replayed := m.store.ReplayUnacked(group)
+	if n := len(replayed); n > 0 {
+		m.metrics.Replays.Add(int64(n))
+	}
+	return replayed
 }
 
 // DeleteGroup 清理某消费组全部会话。
