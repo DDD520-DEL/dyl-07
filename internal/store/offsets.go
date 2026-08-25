@@ -11,8 +11,16 @@ func offsetKey(group, topic, partition string) string {
 }
 
 // CommitOffset 提交消费进度，只允许单调前进。
+// 仅当提交的 offset 严格大于当前水位时才接受写入；旧进度（小于等于当前水位）一律拒绝，
+// 以免后到的旧提交覆盖新水位、重启后重复消费。读-比较-写在同一把写锁下原子完成，
+// 保证并发提交不会交错回退。
 func (s *Store) CommitOffset(group, topic, partition string, offset int64) {
 	key := offsetKey(group, topic, partition)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if offset <= s.offsets[key].Offset {
+		return
+	}
 	s.offsets[key] = model.OffsetWatermark{Group: group, Topic: topic, Partition: partition, Offset: offset}
 }
 
